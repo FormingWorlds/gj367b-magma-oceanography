@@ -40,12 +40,20 @@ def test_model_style_differs_for_every_model():
     assert [model_style(run)["marker"] for run in (1, 5, 6)] == ["", "o", "^"]
 
 
-def test_model_legend_order_names_every_model_once():
-    """The legend order is a permutation of the 14 runs."""
-    from plot_overview_figures import MODEL_LEGEND_ORDER
+def test_legend_table_names_every_model_once_in_its_cell():
+    """Each model is in the block of its transport letter and the row of its start."""
+    from plot_overview_figures import LEGEND_TABLE
     from stagyy_common import MODEL_NAMES
 
-    assert sorted(MODEL_LEGEND_ORDER) == sorted(MODEL_NAMES)
+    seen = []
+    for group, setups in LEGEND_TABLE.items():
+        for _, hot, cold in setups:
+            assert MODEL_NAMES[cold][:2] == "C" + group
+            if hot is not None:
+                assert MODEL_NAMES[hot] == "H" + MODEL_NAMES[cold][1:]
+                seen.append(hot)
+            seen.append(cold)
+    assert sorted(seen) == sorted(MODEL_NAMES)
 
 
 def test_model_style_encodes_start_and_setup():
