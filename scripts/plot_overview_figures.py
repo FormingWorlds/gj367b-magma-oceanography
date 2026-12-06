@@ -20,6 +20,7 @@ import fwl_mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import patheffects
+from matplotlib.legend import Legend
 from scipy.ndimage import median_filter, uniform_filter
 from stagyy_common import (
     DATA_DIR,
@@ -28,6 +29,7 @@ from stagyy_common import (
     MAPS_DIR,
     MODEL_NAMES,
     REPLOT_DIR,
+    TRANSPORT_MARKERS,
     model_style,
     time_cells,
 )
@@ -48,6 +50,8 @@ MELT_LEVELS = (0.05, 0.5)
 LATE_FRACTION = 0.75
 # Running-mean width of the basalt profiles in longitude cells (0.70 deg each).
 PROFILE_SMOOTH = 9
+# Run order of the model names in the legend; 7 columns, filled column by column.
+MODEL_LEGEND_ORDER = (1, 2, 16, 15, 5, 7, 9, 10, 6, 8, 13, 14, 4, 12)
 # HN and CN: the dayside ftop output disagrees with their temperature field and
 # with the global surface flux of time.dat, so their dayside flux is not plotted.
 DAY_FLUX_EXCLUDED = (1, 2)
@@ -153,7 +157,7 @@ def flux_figure(out):
     out : pathlib.Path
         Output file.
     """
-    fig = plt.figure(figsize=(7.1, 2.7), layout="constrained")
+    fig = plt.figure(figsize=(7.1, 3.4), layout="constrained")
     grid = fig.add_gridspec(1, 3, width_ratios=(1.0, 1.0, 1.1))
     day_groups = ("N", "E")
     day_axes = [fig.add_subplot(grid[0, 0])]
@@ -187,8 +191,7 @@ def flux_figure(out):
                 data["time_gyr"][later],
                 despike(data["top_night"][later]),
                 lw=0.8,
-                color=style["color"],
-                ls=style["ls"],
+                **{**style, "label": None},
             )
     night.set_xscale("log")
     night.set_yscale("log")
@@ -203,15 +206,7 @@ def flux_figure(out):
     night.set_xlabel("Time (Gyr)")
     for ax, label in zip([*day_axes, night], "abc", strict=True):
         fwl_mpl.panel_label(ax, label)
-    fig.legend(
-        handles=setup_key(),
-        loc="outside lower center",
-        ncols=6,
-        frameon=False,
-        fontsize=7,
-        handlelength=2.0,
-        columnspacing=1.2,
-    )
+    model_legends(fig)
     save(fig, out)
 
 
@@ -387,14 +382,57 @@ def setup_key():
     entries = (
         (pal["signal"], "-", r"$T_\mathrm{day}$ 1597 K"),
         (pal["magma"], "-", r"$T_\mathrm{day}$ 1745 K (+)"),
-        (pal["fern"], "-", "core cooling"),
-        (pal["iris"], "-", "thick mantle"),
-        ("0.3", "-", "hot start"),
-        ("0.3", "--", "cold start"),
+        (pal["fern"], "-", "core cooling (-core)"),
+        (pal["iris"], "-", "thick mantle (-thick)"),
+        ("0.3", "-", "hot start (H)"),
+        ("0.3", "--", "cold start (C)"),
     )
     return [
         plt.Line2D([], [], color=c, ls=ls, lw=1.4, label=lab) for c, ls, lab in entries
     ]
+
+
+def transport_key():
+    """Return legend handles for the melt-transport markers."""
+    labels = {
+        "N": "no eruption (N)",
+        "E": "eruption mode \u201call\u201d (E)",
+        "L": "eruption mode \u201clith\u201d, segregation (L)",
+    }
+    return [
+        plt.Line2D(
+            [], [], color="0.3", lw=1.4, marker=marker, markersize=3.0, label=labels[g]
+        )
+        for g, marker in TRANSPORT_MARKERS.items()
+    ]
+
+
+def model_legends(fig):
+    """Add the legends below the panels: model names, then what the styles mean.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        Figure with a constrained layout.
+    """
+    style = {
+        "loc": "outside lower center",
+        "frameon": False,
+        "fontsize": 7,
+        "handlelength": 2.6,
+        "columnspacing": 1.2,
+    }
+    names = []
+    for run in MODEL_LEGEND_ORDER:
+        entry = {**model_style(run), "markevery": None, "markersize": 3.0}
+        names.append(plt.Line2D([], [], lw=1.4, **entry))
+    legend = fig.legend(handles=names, ncols=7, **style)
+    # The 2 keys go into the box of the name legend, so the layout sees 1 legend.
+    for handles in (setup_key(), transport_key()):
+        key = Legend(fig, handles, [h.get_label() for h in handles], ncols=6, **style)
+        legend._legend_box.get_children().append(key._legend_box.get_children()[-1])
+    legend._legend_box.align = "center"
+    legend._legend_box.sep = 4.0
 
 
 def profiles_figure(out):
@@ -411,7 +449,7 @@ def profiles_figure(out):
     fig, axes = plt.subplots(
         2,
         3,
-        figsize=(7.1, 3.1),
+        figsize=(7.1, 3.8),
         sharex=True,
         sharey="row",
         layout="constrained",
@@ -430,8 +468,7 @@ def profiles_figure(out):
                 data["lon_deg"],
                 data["meltfrac"][late].mean(axis=0),
                 lw=1.0,
-                color=style["color"],
-                ls=style["ls"],
+                **{**style, "label": None},
             )
         axes[0, col].set_title(GROUP_TITLES[group], loc="left", fontsize=8)
     for ax in axes.flat:
@@ -448,15 +485,7 @@ def profiles_figure(out):
         ax.set_xlabel(r"Longitude ($\degree$)")
     for ax, label in zip(axes.flat, "abcdef", strict=True):
         fwl_mpl.panel_label(ax, label)
-    fig.legend(
-        handles=setup_key(),
-        loc="outside lower center",
-        ncols=6,
-        frameon=False,
-        fontsize=7,
-        handlelength=2.0,
-        columnspacing=1.2,
-    )
+    model_legends(fig)
     save(fig, out)
 
 
@@ -469,7 +498,7 @@ def interior_figure(out):
         Output file.
     """
     fig, axes = plt.subplots(
-        1, 2, figsize=(7.1, 2.9), sharex=True, layout="constrained"
+        1, 2, figsize=(7.1, 3.6), sharex=True, layout="constrained"
     )
     for runs in GROUPS.values():
         for run in runs:
@@ -480,8 +509,7 @@ def interior_figure(out):
                 data["ts_time_gyr"],
                 data["ts_Tcmb"],
                 lw=0.8,
-                color=style["color"],
-                ls=style["ls"],
+                **{**style, "label": None},
             )
     axes[0].set_ylabel("Mean mantle temperature (K)")
     axes[1].set_ylabel("Core-mantle boundary temperature (K)")
@@ -507,15 +535,7 @@ def interior_figure(out):
     axes[0].set_yticks(range(1300, 2600, 400))
     axes[1].set_ylim(1500.0, 2500.0)
     axes[1].set_yticks(range(1500, 2600, 250))
-    fig.legend(
-        handles=setup_key(),
-        loc="outside lower center",
-        ncols=6,
-        frameon=False,
-        fontsize=7,
-        handlelength=2.0,
-        columnspacing=1.2,
-    )
+    model_legends(fig)
     save(fig, out)
 
 

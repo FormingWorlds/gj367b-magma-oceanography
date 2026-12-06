@@ -46,6 +46,10 @@ GROUP_TITLES = {
     "E": "Eruption mode \u201call\u201d",
     "L": "Eruption \u201clith\u201d, segregation",
 }
+# Line marker of each melt-transport group (second letter of the model name).
+TRANSPORT_MARKERS = {"N": "", "E": "o", "L": "^"}
+# Marker spacing along a line, as a fraction of the axes diagonal.
+MARK_EVERY = 0.12
 
 
 def model_style(run):
@@ -59,9 +63,10 @@ def model_style(run):
     Returns
     -------
     dict
-        ``color``, ``ls`` and ``label`` for ``Axes.plot``. The colour gives the
-        setup (base, 1745 K dayside, core cooling, thick mantle); a solid line is
-        a hot start and a dashed line a cold start.
+        ``color``, ``ls``, ``marker``, ``markersize``, ``markevery`` and ``label``
+        for ``Axes.plot``. The colour gives the setup (base, 1745 K dayside, core
+        cooling, thick mantle); a solid line is a hot start and a dashed line a
+        cold start; the marker gives the melt transport (``TRANSPORT_MARKERS``).
     """
     import fwl_mpl
 
@@ -75,7 +80,14 @@ def model_style(run):
     else:
         slot = "signal"
     color = fwl_mpl.PALETTE["light"][slot]
-    return {"color": color, "ls": "-" if name[0] == "H" else "--", "label": name}
+    return {
+        "color": color,
+        "ls": "-" if name[0] == "H" else "--",
+        "marker": TRANSPORT_MARKERS[name[1]],
+        "markersize": 2.6,
+        "markevery": MARK_EVERY,
+        "label": name,
+    }
 
 
 def run_folder(run):

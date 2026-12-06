@@ -30,6 +30,24 @@ def test_dayside_molten_share_counts_dayside_cells_only():
     np.testing.assert_allclose(share, [0.5, 1.0, 1.0, 1.0])
 
 
+def test_model_style_differs_for_every_model():
+    """Colour, line style and marker together identify each of the 14 models."""
+    from stagyy_common import MODEL_NAMES, model_style
+
+    styles = {(s["color"], s["ls"], s["marker"]) for s in map(model_style, MODEL_NAMES)}
+    assert len(styles) == len(MODEL_NAMES) == 14
+    # The marker follows the melt transport: none, circle, triangle for N, E, L.
+    assert [model_style(run)["marker"] for run in (1, 5, 6)] == ["", "o", "^"]
+
+
+def test_model_legend_order_names_every_model_once():
+    """The legend order is a permutation of the 14 runs."""
+    from plot_overview_figures import MODEL_LEGEND_ORDER
+    from stagyy_common import MODEL_NAMES
+
+    assert sorted(MODEL_LEGEND_ORDER) == sorted(MODEL_NAMES)
+
+
 def test_model_style_encodes_start_and_setup():
     """Hot starts are solid and cold starts dashed; '+' models share 1 colour."""
     from stagyy_common import model_style
