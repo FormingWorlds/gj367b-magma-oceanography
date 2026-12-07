@@ -29,6 +29,7 @@ NOISE_FACTOR = json.loads((DATA / "miri_noise_calibration.json").read_text())[
 ]
 # Rock types that the StagYY and Perple_X models predict at the surface.
 PREDICTED = ("gabbro", "norite", "lherzolite", "harzburgite")
+SURFACE_LABELS = {"magnesium_sulphate": "Magnesium sulfate"}
 GAS4 = (("CO2", r"CO$_2$"), ("SO2", r"SO$_2$"), ("H2O", r"H$_2$O"), ("CH4", r"CH$_4$"))
 MIXES = (
     ("", "pure"),
@@ -154,7 +155,7 @@ def surfaces_figure(out):
     evidence = surface_evidence()
     pal = fwl_mpl.PALETTE["light"]
     names = list(spec["names"])
-    labels = dict(zip(names, spec["labels"], strict=True))
+    labels = dict(zip(names, spec["labels"], strict=True)) | SURFACE_LABELS
     wl = spec["wavelength_um"]
     contrast = dict(zip(names, spec["contrast_ppm"], strict=True))
     ok = [n for n in names if evidence[n] >= THRESHOLD]
@@ -364,7 +365,7 @@ def photometry_figure(out):
     lo, hi = consistent_range(phot, surface_evidence())
     gases = tuple(gas_colours().items())
     fig, axes = plt.subplots(
-        2, 2, figsize=(7.1, 4.2), sharex=True, sharey=True, layout="constrained"
+        2, 2, figsize=(7.1, 4.2), sharex="col", sharey=True, layout="constrained"
     )
     for r, (pre, mix) in enumerate(
         (("N2_1000ppm_", r"1000 ppm in N$_2$"), ("", "pure"))
@@ -404,8 +405,10 @@ def photometry_figure(out):
             if c == 0:
                 ax.set_ylabel("Emission / blackbody")
             fwl_mpl.panel_label(ax, "abcd"[2 * r + c])
+    ticks = [v for _, v, _ in KOLL]
+    axes[1, 0].set_xticks(ticks, PRESSURE_LABELS)
     axes[1, 1].set_xticks(
-        [v for _, v, _ in KOLL],
+        ticks,
         ["0.01\n2/3", "0.1\n2/3", "1\n9/16", "10\n17/48", "100\n1/4"],
     )
     axes[0, 0].set_ylim(0.2, 1.4)
@@ -445,13 +448,23 @@ FIGURES = {
     "photometry": photometry_figure,
 }
 
-if __name__ == "__main__":
+
+def cli(argv=None):
+    """Draw the figures named on the command line, or all of them.
+
+    Parameters
+    ----------
+    argv : list of str, optional
+        Arguments; the default reads ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "names", nargs="*", choices=sorted(FIGURES), default=sorted(FIGURES)
-    )
+    parser.add_argument("names", nargs="*", choices=sorted(FIGURES))
     parser.add_argument("--out-dir", type=Path, default=REPLOT_DIR)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     fwl_mpl.use()
     for name in args.names or sorted(FIGURES):
         FIGURES[name](args.out_dir / f"fig_obs_{name}.pdf")
+
+
+if __name__ == "__main__":
+    cli()

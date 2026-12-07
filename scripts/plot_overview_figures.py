@@ -193,7 +193,7 @@ def flux_figure(out):
         ax.set_xlabel("Time (Gyr)")
         if col > 0:
             ax.tick_params(labelleft=False)
-    day_axes[0].set_ylabel(r"Dayside heat flux (mW/m$^2$)")
+    day_axes[0].set_ylabel(r"Dayside heat flux (mW m$^{-2}$)")
     night = fig.add_subplot(grid[0, 2])
     for runs in GROUPS.values():
         for run in runs:
@@ -215,7 +215,7 @@ def flux_figure(out):
     night.set_yticklabels([str(tick) for tick in night_ticks])
     night.yaxis.set_minor_formatter(plt.NullFormatter())
     night.set_title("Nightside, all models", loc="left", fontsize=8)
-    night.set_ylabel(r"Nightside heat flux (mW/m$^2$)")
+    night.set_ylabel(r"Nightside heat flux (mW m$^{-2}$)")
     night.set_xlabel("Time (Gyr)")
     for ax, label in zip([*day_axes, night], "abc", strict=True):
         fwl_mpl.panel_label(ax, label)
@@ -612,15 +612,25 @@ FIGURES = {
     "interior": interior_figure,
 }
 
-if __name__ == "__main__":
+
+def cli(argv=None):
+    """Draw the figures named on the command line, or all of them.
+
+    Parameters
+    ----------
+    argv : list of str, optional
+        Arguments; the default reads ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument(
-        "names", nargs="*", choices=sorted(FIGURES), default=sorted(FIGURES)
-    )
+    parser.add_argument("names", nargs="*", choices=sorted(FIGURES))
     parser.add_argument("--out-dir", type=Path, default=REPLOT_DIR)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     fwl_mpl.use()
     for name in args.names or sorted(FIGURES):
         FIGURES[name](args.out_dir / f"fig_{name}.pdf")
+
+
+if __name__ == "__main__":
+    cli()
