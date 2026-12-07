@@ -448,13 +448,23 @@ FIGURES = {
     "photometry": photometry_figure,
 }
 
-if __name__ == "__main__":
+
+def cli(argv=None):
+    """Draw the figures named on the command line, or all of them.
+
+    Parameters
+    ----------
+    argv : list of str, optional
+        Arguments; the default reads ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "names", nargs="*", choices=sorted(FIGURES), default=sorted(FIGURES)
-    )
+    parser.add_argument("names", nargs="*", choices=sorted(FIGURES))
     parser.add_argument("--out-dir", type=Path, default=REPLOT_DIR)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     fwl_mpl.use()
     for name in args.names or sorted(FIGURES):
         FIGURES[name](args.out_dir / f"fig_obs_{name}.pdf")
+
+
+if __name__ == "__main__":
+    cli()

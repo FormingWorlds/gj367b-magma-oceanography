@@ -22,13 +22,13 @@ Writes, in ``figures/data``:
     eclipse of Zieba et al. (2023), 94 ppm, divided by the 1-sigma in ppm that
     the same noise model predicts for that eclipse.
 ``bayes_model_comparison.csv``
-    Copy of the VAYU evidence table (reference: pyrite).
+    VAYU evidence table (reference: pyrite), restricted to the bare-rock
+    surfaces that have a spectrum in ``vayu_surface_spectra.npz``.
 """
 
 import glob
 import json
 import os
-import shutil
 import sys
 from pathlib import Path
 
@@ -51,6 +51,7 @@ from plot_contrast import (  # noqa: E402
 from src import constants  # noqa: E402
 from src.surface_labels import surface_labels  # noqa: E402
 from src.utils import compute_dayside_brightness_temperature, contrast_ppm, planck  # noqa: E402
+from vayu_tables import restrict_evidence  # noqa: E402
 
 PLANET = "gj367b"
 OUT = Path(__file__).resolve().parents[1] / "data"
@@ -58,7 +59,13 @@ OBS_SIGMA_PPM = 94.0  # Zieba et al. (2023), TRAPPIST-1c F1500W
 
 
 def spectra():
-    """Write the surface eclipse spectra, the blackbody and the observed points."""
+    """Write the surface eclipse spectra, the blackbody and the observed points.
+
+    Returns
+    -------
+    list of str
+        Surface names written to ``vayu_surface_spectra.npz``.
+    """
     p = get_planet_data(PLANET)
     t_star, r_star = p["star_temp"], p["star_radius"] * r_sun
     r_planet = p["planet_radius"] * r_earth
@@ -94,6 +101,7 @@ def spectra():
         obs_ppm_err=obs["ΔY"].to_numpy(),
     )
     print(f"{len(names)} surface spectra, blackbody {t_bb:.1f} K")
+    return names
 
 
 def noise_calibration(config, wave):
@@ -249,9 +257,17 @@ def photometry():
     print(f"{len(rows)} photometry rows")
 
 
-if __name__ == "__main__":
-    shutil.copyfile(
-        f"out/{PLANET}/bayes_model_comparison.csv", OUT / "bayes_model_comparison.csv"
+def main():
+    """Write the spectra, the evidence table restricted to them, and the photometry."""
+    surfaces = spectra()
+    dropped = restrict_evidence(
+        f"out/{PLANET}/bayes_model_comparison.csv",
+        OUT / "bayes_model_comparison.csv",
+        surfaces,
     )
-    spectra()
+    print(f"evidence rows without a spectrum, dropped: {dropped}")
     photometry()
+
+
+if __name__ == "__main__":
+    main()

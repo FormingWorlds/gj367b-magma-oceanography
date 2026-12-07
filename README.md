@@ -1,6 +1,6 @@
-# Magma oceanography of the sub-Earth exoplanet GJ 367 b: data and scripts
+# Magma oceanography of the exo-Mercury GJ 367 b: data and scripts
 
-This repository holds the data and code that produce every figure and the derived numbers in the text of Lichtenberg et al., "Magma oceanography of the sub-Earth exoplanet GJ 367 b" (in preparation). Running the plot scripts on the data in `data/` reproduces the figures in `figures/`.
+This repository holds the data and code that produce every figure and the derived numbers in the text of Lichtenberg et al., "Magma oceanography of the exo-Mercury GJ 367 b" (in preparation). Running the plot scripts on the data in `data/` reproduces the figures in `figures/`.
 
 ## Layout
 
@@ -25,7 +25,7 @@ cd scripts
 ../.venv/bin/python plot_obs_figures.py
 ```
 
-The plot scripts read only `data/` and write to `figures/`. `manuscript_numbers.py` prints the derived numbers quoted in the text (photometric separations, reduced chi-squared of the surface spectra, effective albedos, shoreline positions, energy budget, and the outputs left out of Fig. 5).
+The plot scripts read only `data/` and write to `figures/`. `manuscript_numbers.py` prints the derived numbers quoted in the text (photometric separations, reduced chi-squared of the surface spectra, effective albedos, shoreline positions, and the outputs left out of Fig. 5). It also prints an energy budget check that is not quoted in the text: the StagYY time-series surface flux loses 50 to 388 times more heat than cooling and radiogenic heating supply, which is why Fig. 5 uses the `hf` outputs.
 
 ## Figures
 

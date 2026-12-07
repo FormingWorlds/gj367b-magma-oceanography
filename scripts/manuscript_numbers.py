@@ -121,7 +121,14 @@ def shorelines():
 
 
 def fluxes():
-    """Print the radiogenic flux, the energy budget and the Fig. 5 mask counts."""
+    """Print the radiogenic flux, the energy budget check and the Fig. 5 mask counts.
+
+    The energy budget check compares the heat lost through the StagYY
+    time-series surface flux ``ts_F_top`` after 0.5 Gyr with the heat supplied
+    by mantle cooling and radiogenic heating, for one hot start (HL) and one
+    cold start (CE). The ratio is 388 for HL and 50 for CE, so ``ts_F_top``
+    does not close the energy budget, and Fig. 5 uses the ``hf`` outputs.
+    """
     area = 4.0 * math.pi * R_PLANET**2
     mass = mantle_mass()
     print(
