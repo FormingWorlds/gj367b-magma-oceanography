@@ -41,7 +41,9 @@ SETUP = {
     15: (1600, 1597, None, False, True),
     16: (3000, 1597, None, False, True),
 }
-# Grid slot (row, column) of each run; row 6 holds 2 unpaired cold starts.
+# Grid slot (row, column) of each run: column 0 hot start, column 1 cold start, except
+# COLD_ROW, which holds 2 cold starts below their own heading.
+COLD_ROW = 6
 SLOTS = {
     1: (0, 0),
     2: (0, 1),
@@ -55,8 +57,8 @@ SLOTS = {
     10: (4, 1),
     13: (5, 0),
     14: (5, 1),
-    4: (6, 0),
-    12: (6, 1),
+    4: (COLD_ROW, 0),
+    12: (COLD_ROW, 1),
 }
 
 
@@ -161,7 +163,7 @@ def main(mode, out):
     outer = GridSpec(
         9,
         2,
-        height_ratios=[0.25] + [1] * 6 + [0.16, 1],
+        height_ratios=[0.25] + [1] * COLD_ROW + [0.16, 1],
         wspace=0.06,
         hspace=0.04,
         left=0.035,
@@ -182,7 +184,7 @@ def main(mode, out):
                 va="center",
                 fontsize=7,
             )
-    rax = fig.add_subplot(outer[7, :])
+    rax = fig.add_subplot(outer[COLD_ROW + 1, :])
     rax.set_axis_off()
     rax.set_xlim(0.0, 1.0)
     rax.set_ylim(0.0, 1.0)
@@ -199,7 +201,7 @@ def main(mode, out):
     )
     meshes = {}
     for run, (row, col) in SLOTS.items():
-        sub = outer[row + 1 + (row == 6), col].subgridspec(1, 3, wspace=0.0)
+        sub = outer[row + 1 + (row == COLD_ROW), col].subgridspec(1, 3, wspace=0.0)
         r_w = data[f"run{run}_r_walls"] / 1.0e3
         thick = r_w[-1] - r_w[0]
         stretch = STRETCH if abs(thick - 640.0) < 1.0 else STRETCH_THICK

@@ -25,7 +25,7 @@ cd scripts
 ../.venv/bin/python plot_obs_figures.py
 ```
 
-The plot scripts read only `data/` and write to `figures/`. `manuscript_numbers.py` prints the derived numbers quoted in the text (photometric separations, reduced chi-squared of the surface spectra, effective albedos, shoreline positions, and the outputs left out of Fig. 5). It also prints an energy budget check that is not quoted in the text: the StagYY time-series surface flux loses 50 to 388 times more heat than cooling and radiogenic heating supply, which is why Fig. 5 uses the `hf` outputs.
+The plot scripts read only `data/` and write to `figures/`. `manuscript_numbers.py` prints the derived numbers quoted in the text (photometric separations, reduced chi-squared of the surface spectra, effective albedos, shoreline positions, and the outputs left out of Fig. 5). It also prints an energy budget check that is not quoted in the text: in HL (run 6) and CE (run 7), the StagYY time-series surface flux after 0.5 Gyr removes about 50 to 390 times as much heat as mantle cooling and radiogenic heating supply, so the figures do not use it. `data/bayes_model_comparison.csv` holds the evidence of the 27 bare-rock surfaces that have a spectrum in `data/vayu_surface_spectra.npz`; `extract_vayu_obs.py` leaves out the bare-rock rows without one.
 
 ## Figures
 

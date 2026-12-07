@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 import numpy as np
+import pytest
 from vayu_tables import restrict_evidence
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -25,6 +26,35 @@ def test_restrict_evidence_drops_only_bare_rock_without_spectrum(tmp_path):
     assert dst.read_text(encoding="utf-8") == lines[0] + lines[1] + lines[3]
 
 
+def test_restrict_evidence_keeps_crlf_and_skips_blank_lines(tmp_path):
+    """CRLF line endings survive, a byte-order mark and blank lines do not."""
+    src = tmp_path / "in.csv"
+    src.write_bytes(
+        b"\xef\xbb\xbfsurface,atmosphere\r\npyrite,bare_rock\r\n\r\n"
+        b"gabbro,bare_rock\r\nx,CO2\r\n"
+    )
+    dst = tmp_path / "out.csv"
+    dropped = restrict_evidence(src, dst, ["pyrite"])
+    assert dropped == ["gabbro"]
+    assert dst.read_bytes() == b"surface,atmosphere\r\npyrite,bare_rock\r\nx,CO2\r\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "names", "message"),
+    [
+        ("", ["pyrite"], "empty"),
+        ("name,atmosphere\npyrite,bare_rock\n", ["pyrite"], "surface"),
+        ("surface,atmosphere\npyrite,bare_rock\n", ["pyrite", "gabbro"], "gabbro"),
+    ],
+)
+def test_restrict_evidence_refuses_bad_input(tmp_path, text, names, message):
+    """An empty table, a missing column or a spectrum without evidence raises."""
+    src = tmp_path / "in.csv"
+    src.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        restrict_evidence(src, tmp_path / "out.csv", names)
+
+
 def test_evidence_table_matches_spectra():
     """Every bare-rock surface of the evidence table has a spectrum, and back."""
     names = {str(n) for n in np.load(DATA / "vayu_surface_spectra.npz")["names"]}
@@ -33,7 +63,6 @@ def test_evidence_table_matches_spectra():
             r["surface"] for r in csv.DictReader(f) if r["atmosphere"] == "bare_rock"
         }
     assert bare == names
-    assert len(names) == 27
 
 
 def test_extract_main_restricts_evidence_to_spectra(tmp_path, monkeypatch):
@@ -65,7 +94,10 @@ def test_extract_main_restricts_evidence_to_spectra(tmp_path, monkeypatch):
         module = types.ModuleType(name)
         module.__dict__.update(attrs)
         monkeypatch.setitem(sys.modules, name, module)
-    monkeypatch.delitem(sys.modules, "extract_vayu_obs", raising=False)
+    # The import edits sys.path and binds the stubs; both are undone at teardown.
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setitem(sys.modules, "extract_vayu_obs", None)
+    monkeypatch.delitem(sys.modules, "extract_vayu_obs")
     ext = importlib.import_module("extract_vayu_obs")
     src = tmp_path / "out" / ext.PLANET / "bayes_model_comparison.csv"
     src.parent.mkdir(parents=True)

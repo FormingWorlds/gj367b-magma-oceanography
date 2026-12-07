@@ -125,9 +125,10 @@ def fluxes():
 
     The energy budget check compares the heat lost through the StagYY
     time-series surface flux ``ts_F_top`` after 0.5 Gyr with the heat supplied
-    by mantle cooling and radiogenic heating, for one hot start (HL) and one
-    cold start (CE). The ratio is 388 for HL and 50 for CE, so ``ts_F_top``
-    does not close the energy budget, and Fig. 5 uses the ``hf`` outputs.
+    by mantle cooling and radiogenic heating (latent heat left out; the core
+    supplies no heat in these runs), for HL (run 6) and CE (run 7). The ratio
+    is about 390 for HL and 50 for CE, so ``ts_F_top`` of these runs does not
+    close the energy budget and is not used in the figures.
     """
     area = 4.0 * math.pi * R_PLANET**2
     mass = mantle_mass()
