@@ -41,7 +41,7 @@ SETUP = {
     15: (1600, 1597, None, False, True),
     16: (3000, 1597, None, False, True),
 }
-# Grid slot (row, column) of each run; column 0 hot start, column 1 cold start.
+# Grid slot (row, column) of each run; row 6 holds 2 unpaired cold starts.
 SLOTS = {
     1: (0, 0),
     2: (0, 1),
@@ -159,9 +159,9 @@ def main(mode, out):
     r_max = max(data[f"run{r}_r_walls"][-1] for r in SLOTS) / 1.0e3
     fig = plt.figure(figsize=(7.1, 9.0), layout="none")
     outer = GridSpec(
-        8,
+        9,
         2,
-        height_ratios=[0.25] + [1] * 7,
+        height_ratios=[0.25] + [1] * 6 + [0.16, 1],
         wspace=0.06,
         hspace=0.04,
         left=0.035,
@@ -182,9 +182,24 @@ def main(mode, out):
                 va="center",
                 fontsize=7,
             )
+    rax = fig.add_subplot(outer[7, :])
+    rax.set_axis_off()
+    rax.set_xlim(0.0, 1.0)
+    rax.set_ylim(0.0, 1.0)
+    for x0, x1 in ((0.01, 0.33), (0.67, 0.99)):
+        rax.plot([x0, x1], [0.45, 0.45], color="0.65", lw=0.6)
+    rax.text(
+        0.5,
+        0.45,
+        "Cold starts",
+        ha="center",
+        va="center",
+        fontsize=8,
+        weight="bold",
+    )
     meshes = {}
     for run, (row, col) in SLOTS.items():
-        sub = outer[row + 1, col].subgridspec(1, 3, wspace=0.0)
+        sub = outer[row + 1 + (row == 6), col].subgridspec(1, 3, wspace=0.0)
         r_w = data[f"run{run}_r_walls"] / 1.0e3
         thick = r_w[-1] - r_w[0]
         stretch = STRETCH if abs(thick - 640.0) < 1.0 else STRETCH_THICK
@@ -240,7 +255,13 @@ def main(mode, out):
                 )
     for j, (_, label, _, norm) in enumerate(PANELS):
         cax = fig.add_axes([0.05 + j * 0.33, 0.027, 0.26, 0.010])
-        cb = fig.colorbar(meshes[j], cax=cax, orientation="horizontal", ticks=TICKS[j])
+        cb = fig.colorbar(
+            meshes[j],
+            cax=cax,
+            orientation="horizontal",
+            ticks=TICKS[j],
+            extend="max" if j == 0 else "neither",
+        )
         cb.set_label(label, fontsize=7, labelpad=1)
         cb.ax.tick_params(labelsize=6)
         if isinstance(norm, LogNorm):

@@ -193,7 +193,7 @@ def flux_figure(out):
         ax.set_xlabel("Time (Gyr)")
         if col > 0:
             ax.tick_params(labelleft=False)
-    day_axes[0].set_ylabel(r"Dayside heat flux (mW/m$^2$)")
+    day_axes[0].set_ylabel(r"Dayside heat flux (mW m$^{-2}$)")
     night = fig.add_subplot(grid[0, 2])
     for runs in GROUPS.values():
         for run in runs:
@@ -215,7 +215,7 @@ def flux_figure(out):
     night.set_yticklabels([str(tick) for tick in night_ticks])
     night.yaxis.set_minor_formatter(plt.NullFormatter())
     night.set_title("Nightside, all models", loc="left", fontsize=8)
-    night.set_ylabel(r"Nightside heat flux (mW/m$^2$)")
+    night.set_ylabel(r"Nightside heat flux (mW m$^{-2}$)")
     night.set_xlabel("Time (Gyr)")
     for ax, label in zip([*day_axes, night], "abc", strict=True):
         fwl_mpl.panel_label(ax, label)
